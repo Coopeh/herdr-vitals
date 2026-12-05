@@ -9,7 +9,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-REPO="mrolafsson/herdr-vitals"
+REPO="Coopeh/herdr-vitals"
 mkdir -p bin
 
 # HERDR_VITALS_PREBUILT=1 downloads even with Go installed (scripts/test-build.sh
