@@ -6,68 +6,20 @@
 //
 // The readings are herdr-vitals' (`app`), the TUI plugin's own code, run on
 // the machine shown. The mod fetches the herdr-vitals release it needs onto
-// each machine it asks, the first time.
+// each machine it asks, the first time (provision.js: a Windows machine
+// included).
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, Popup } from "gpui-base";
-import { agents, machines, spaces, exec, theme, props, closeOverlay, nextCommand } from "herdr";
+import { agents, machines, spaces, theme, props, closeOverlay, nextCommand } from "herdr";
+import { createAsk } from "./provision.js";
 import { tones, tint, levelColor, bytes, bytesOf, icon, MONO } from "./look.js";
 
 // The herdr-vitals this mod is part of (its release; the repo's tests hold it
 // to herdr-plugin.toml's version).
-export const VITALS_VERSION = "0.3.1";
+export const VITALS_VERSION = "0.3.1-win.1";
 
-// Puts that release on a machine, once: into a folder of its own version, so
-// it never touches a herdr-vitals installed for the TUI (it shares its
-// sampler and history). Checked against the release's checksums before it's
-// used. Prints the binary's path.
-const PROVISION = String.raw`
-v=$1
-dest="$HOME/.local/share/herdr-vitals/app/$v"
-bin="$dest/herdr-vitals"
-[ -x "$bin" ] && { printf '%s' "$bin"; exit 0; }
-case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) echo "no herdr-vitals for $(uname -s)" >&2; exit 1 ;; esac
-case "$(uname -m)" in x86_64|amd64) arch=amd64 ;; arm64|aarch64) arch=arm64 ;; *) echo "no herdr-vitals for $(uname -m)" >&2; exit 1 ;; esac
-name="herdr-vitals_$v""_$os""_$arch.tar.gz"
-url="https://github.com/mrolafsson/herdr-vitals/releases/download/v$v"
-tmp=$(mktemp -d) || exit 1
-trap 'rm -rf "$tmp"' EXIT
-curl -fsSL "$url/$name" -o "$tmp/$name" && curl -fsSL "$url/checksums.txt" -o "$tmp/sums" || { echo "couldn't download herdr-vitals $v" >&2; exit 1; }
-want=$(grep " $name\$" "$tmp/sums" | cut -d' ' -f1)
-if command -v sha256sum >/dev/null 2>&1; then have=$(sha256sum "$tmp/$name" | cut -d' ' -f1); else have=$(shasum -a 256 "$tmp/$name" | cut -d' ' -f1); fi
-[ -n "$want" ] && [ "$want" = "$have" ] || { echo "herdr-vitals $v didn't match its checksum" >&2; exit 1; }
-tar -xzf "$tmp/$name" -C "$tmp" herdr-vitals || exit 1
-mkdir -p "$dest" && mv "$tmp/herdr-vitals" "$bin.new" && chmod 755 "$bin.new" && mv "$bin.new" "$bin" || exit 1
-printf '%s' "$bin"
-`;
-
-const binaries = new Map();
-function binary(machine) {
-  const k = machine ?? "";
-  if (!binaries.has(k)) {
-    const p = exec("sh", ["-c", PROVISION, "sh", VITALS_VERSION], { on: machine }).then((r) => {
-      if (r.code !== 0 || !r.stdout.trim()) throw new Error(r.stderr.trim().split("\n").pop() || `herdr-vitals: exit ${r.code}`);
-      return r.stdout.trim();
-    });
-    p.catch(() => binaries.delete(k));
-    binaries.set(k, p);
-  }
-  return binaries.get(k);
-}
-
-// One request to herdr-vitals on a machine (null: this one).
-async function ask(req, machine) {
-  const bin = await binary(machine);
-  const r = await exec("sh", ["-c", 'exec "$0" app "$1"', bin, JSON.stringify(req)], { on: machine });
-  let res;
-  try {
-    res = JSON.parse(r.stdout);
-  } catch {
-    throw new Error(r.stderr.trim().split("\n").pop() || `herdr-vitals: exit ${r.code}`);
-  }
-  if (res?.error) throw new Error(res.error);
-  return res;
-}
+const ask = createAsk(VITALS_VERSION);
 
 // How often a machine is read while it's shown.
 const EVERY_MS = 2000;
@@ -361,7 +313,7 @@ export default class Vitals extends View {
     const netMax = 125e6; // a gigabit, full
     const netPct = (b) => (b > 0 ? Math.min(100, (Math.log10(b + 1) / Math.log10(netMax)) * 100) : 0);
     const levelCol = levelColor(o, r?.level);
-    const cpuSub = r && r.os === "linux" ? `user ${Math.round(r.user)} · sys ${Math.round(r.system)}${r.iowait >= 1 ? ` · io ${Math.round(r.iowait)}` : ""}` : "";
+    const cpuSub = r && (r.os === "linux" || r.os === "windows") ? `user ${Math.round(r.user)} · sys ${Math.round(r.system)}${r.iowait >= 1 ? ` · io ${Math.round(r.iowait)}` : ""}` : "";
 
     const c = this.compact;
     const used = (r?.disks ?? []).reduce((a, d) => a + d.used, 0);
@@ -420,7 +372,8 @@ export default class Vitals extends View {
           .child(this.section(o, "Memory and load", "spark"))
           .child(this.row(o, "Memory", this.meter(o, r?.mem), r ? `${Math.round(r.mem)}%` : "", mem))
           .when(Boolean(r?.swapTotal), (el) => el.child(this.row(o, "Swap", this.meter(o, r.swap), `${Math.round(r.swap)}%`, bytes(r.swapTotal))))
-          .child(this.row(o, "Load", this.meter(o, Math.min(100, (r?.loadPerCore ?? 0) * 100)), r ? `${r.load[0].toFixed(2)}` : "", r ? `${r.loadPerCore.toFixed(2)} a core` : ""))
+          // Windows has no load average to show.
+          .when(r?.os !== "windows", (el) => el.child(this.row(o, "Load", this.meter(o, Math.min(100, (r?.loadPerCore ?? 0) * 100)), r ? `${r.load[0].toFixed(2)}` : "", r ? `${r.loadPerCore.toFixed(2)} a core` : "")))
           .child(this.section(o, "Network", "net"))
           .child(this.row(o, "In", this.meter(o, netPct(r?.netRx), { color: o.accent }), r ? bytes(r.netRx, true) : "", ""))
           .child(this.row(o, "Out", this.meter(o, netPct(r?.netTx), { color: o.merged }), r ? bytes(r.netTx, true) : "", ""))

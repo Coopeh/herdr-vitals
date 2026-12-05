@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1-win.1
+
+- **Windows.** herdr-vitals builds for Windows (amd64, arm64) and the Herdr
+  app's Vitals window shows a Windows machine: its cores, memory, page file,
+  disks, network and GPU, read from the system's counters with no shell. The
+  mod puts the release on the machine with PowerShell the first time, from
+  this fork's releases. There's no load on Windows, so that row is left out.
+  The sampler is started detached, except inside a job that ends its
+  processes when it closes and allows no breakaway (herdr-core runs commands
+  in one): there it isn't started, and readings have no history.
+
 ## 0.3.1 - 2026-11-04
 
 - The volumes cryptexd mounts on macOS (Metal's toolchain, among others)

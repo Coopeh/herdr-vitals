@@ -117,9 +117,11 @@ They share the sampler and its history.
 
 ### Requirements
 
-- **Linux** or **macOS**, on arm64 or x86-64.
+- **Linux** or **macOS**, on arm64 or x86-64. The app's mod also reads
+  **Windows** machines (no history there, see the changelog).
 - The app's mod: the **Herdr app**, and `curl`, `tar` and `sha256sum` or
-  `shasum` on the machines it reads, which macOS and Linux have.
+  `shasum` on the machines it reads, which macOS and Linux have. On Windows
+  it uses PowerShell, `curl.exe` and `tar.exe`, which Windows 10 and 11 have.
 - The TUI plugin: **herdr 0.9.0** or later, and for the machines it watches
   over ssh, only `sh` and the usual tools, and **ssh access** without a
   prompt: a key loaded in your agent (`ssh-add`), or herdr's own saved
