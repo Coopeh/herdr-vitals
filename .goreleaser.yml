@@ -14,8 +14,8 @@ builds:
     main: .
     env:
       - CGO_ENABLED=0
-    # The platforms the manifest lists.
-    goos: [darwin, linux]
+    # The platforms the manifest lists, and Windows (the Herdr app's Vitals).
+    goos: [darwin, linux, windows]
     goarch: [arm64, amd64]
     flags:
       - -trimpath

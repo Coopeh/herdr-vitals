@@ -263,12 +263,12 @@ func endOwnPopup() bool {
 		return false
 	}
 	for range 20 {
-		if p.Signal(syscall.Signal(0)) != nil {
+		if !pidAlive(pid) {
 			return true
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	return p.Signal(syscall.Signal(0)) != nil
+	return !pidAlive(pid)
 }
 
 // isOwnPopup checks the process is this program, not a stranger that was
