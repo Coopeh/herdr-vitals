@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1-win.2
+
+- **GPUs in the Herdr app.** The Vitals window shows each GPU a machine
+  has: its use as a meter, its memory and its temperature. A Mac's GPU is
+  read from the I/O Registry's accelerator statistics, with no root: its use
+  and the memory it has in use, as it shares the machine's memory and keeps
+  its temperature to root. On Linux, a machine read without the probe now
+  asks nvidia-smi too. A machine with no GPU shows no GPU section. The
+  reading's GPU keys are lower case (`util`, `memUsed`, `memTotal`, `temp`).
+
 ## 0.3.1-win.1
 
 - **Windows.** herdr-vitals builds for Windows (amd64, arm64) and the Herdr

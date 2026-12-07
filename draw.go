@@ -408,7 +408,7 @@ func ioRow(h *hostState, w int) string {
 func gpuRow(h *hostState, w int) string {
 	g := h.last.GPUs[0]
 	return row("GPU", spark(h.gpu.vals, markWidth(w), 100, hueGPU(), pctLevel),
-		valueStyle(max(pctLevel(g.Util), tempLevel(g.Temp))).Render(pctText(g.Util)), styleDim.Render(itoa(int(g.Temp))+"°C"), w)
+		valueStyle(max(pctLevel(g.Util), tempLevel(g.Temp))).Render(pctText(g.Util)), styleDim.Render(gpuTemp(g)), w)
 }
 
 // calm is a level for readings that have no line to cross: traffic.

@@ -17,7 +17,7 @@ import { tones, tint, levelColor, bytes, bytesOf, icon, MONO } from "./look.js";
 
 // The herdr-vitals this mod is part of (its release; the repo's tests hold it
 // to herdr-plugin.toml's version).
-export const VITALS_VERSION = "0.3.1-win.1";
+export const VITALS_VERSION = "0.3.1-win.2";
 
 const ask = createAsk(VITALS_VERSION);
 
@@ -44,6 +44,18 @@ const METER_SEG_W = 7;
 
 // A disk by its last part: "/", "Data", "OrbStack".
 const diskName = (mount) => (mount === "/" ? "/" : mount.split("/").filter(Boolean).pop() ?? mount);
+
+// What's said beside a GPU's use: its memory and temperature, as much as it
+// says. A Mac's GPU shares the machine's memory and keeps its temperature to
+// root: only what it has in use. nvidia-smi says MiB.
+const MIB = 1024 * 1024;
+const gpuSub = (g) => [
+  g.memTotal > 0 ? bytesOf(g.memUsed * MIB, g.memTotal * MIB) : g.memUsed > 0 ? `${bytes(g.memUsed * MIB)} in use` : "",
+  g.temp > 0 ? `${Math.round(g.temp)}°C` : "",
+].filter(Boolean).join(" · ");
+
+// A GPU's meter colour, by its use and its heat: as hot as the worse.
+const gpuLevel = (g) => (g.util >= 90 || g.temp >= 90 ? "hot" : g.util >= 80 || g.temp >= 80 ? "warn" : "ok");
 
 const machineOf = (address) => (address?.includes("/") ? address.split("/")[0] : null);
 
@@ -221,13 +233,22 @@ export default class Vitals extends View {
     );
   }
 
-  // A row: what it is, its meter, its reading, and a dim note.
-  row(o, label, meter, value, sub) {
+  // A row: what it is, its meter, its reading (in `valueColor`, if it has
+  // one), and a dim note.
+  row(o, label, meter, value, sub, valueColor = null) {
     return h_flex().flex_none().gap(10).items_center().h(22)
       .child(div().flex_none().w(70).truncate().text_size(11.5).text_color(o.dim).child(label))
       .child(meter)
-      .child(div().flex_none().w(72).text_size(11.5).font_family(MONO).text_color(o.fg).child(value))
+      .child(div().flex_none().w(72).text_size(11.5).font_family(MONO).text_color(valueColor ?? o.fg).child(value))
       .when(Boolean(sub), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(11).text_color(o.dim).child(sub)));
+  }
+
+  // A GPU: its use as a meter, coloured by the worse of its use and heat;
+  // its reading in that colour too, so heat shows on an idle GPU.
+  gpuRow(o, g, label) {
+    const l = gpuLevel(g);
+    const c = l === "ok" ? null : levelColor(o, l);
+    return this.row(o, label, this.meter(o, g.util, { color: c }), `${Math.round(g.util)}%`, gpuSub(g), c);
   }
 
   section(o, title, ic) {
@@ -358,6 +379,7 @@ export default class Vitals extends View {
           .when(c, (el) => el
             .child(div().flex_none().h(6))
             .child(this.row(o, "Memory", this.meter(o, r?.mem), r ? `${Math.round(r.mem)}%` : "", mem))
+            .when(Boolean(r?.gpus?.length), (el) => el.child(this.gpuRow(o, r.gpus[0], "GPU")))
             .when(size > 0, (el) => el.child(this.row(o, "Disk", this.meter(o, (100 * used) / size), `${Math.round((100 * used) / size)}%`,
               bytesOf(used, size)))))
           .when(!c, (el) => this.full(el, o, r, w, mem, netPct)),
@@ -374,6 +396,10 @@ export default class Vitals extends View {
           .when(Boolean(r?.swapTotal), (el) => el.child(this.row(o, "Swap", this.meter(o, r.swap), `${Math.round(r.swap)}%`, bytes(r.swapTotal))))
           // Windows has no load average to show.
           .when(r?.os !== "windows", (el) => el.child(this.row(o, "Load", this.meter(o, Math.min(100, (r?.loadPerCore ?? 0) * 100)), r ? `${r.load[0].toFixed(2)}` : "", r ? `${r.loadPerCore.toFixed(2)} a core` : "")))
+          // Each GPU, on a machine that has one and says so.
+          .when(Boolean(r?.gpus?.length), (el) => el
+            .child(this.section(o, r.gpus.length > 1 ? `GPU · ${r.gpus.length}` : "GPU", "gpu"))
+            .children(r.gpus.map((g, i) => this.gpuRow(o, g, r.gpus.length > 1 ? `GPU ${i}` : "Use"))))
           .child(this.section(o, "Network", "net"))
           .child(this.row(o, "In", this.meter(o, netPct(r?.netRx), { color: o.accent }), r ? bytes(r.netRx, true) : "", ""))
           .child(this.row(o, "Out", this.meter(o, netPct(r?.netTx), { color: o.merged }), r ? bytes(r.netTx, true) : "", ""))

@@ -14,7 +14,8 @@ something else. This window (⌘⌥V) keeps one eye on it for you:
   Mac doesn't say a core's share without root, so there the bands are the
   last 40 seconds of the whole CPU.
 - **Meters** for memory, swap, load and network, all the same width,
-  segment for segment; each disk, with how full it is.
+  segment for segment; each disk, with how full it is; and each GPU, on a
+  machine that has one (nvidia-smi's, or a Mac's).
 - **A word on its health:** OK, WARN or HOT, and what it is.
 - **Any machine:** this one, or any the app is connected to, from a
   dropdown beside the title.
