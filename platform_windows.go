@@ -4,9 +4,15 @@ import (
 	"errors"
 	"math"
 	"os/exec"
+	"syscall"
 
 	"golang.org/x/sys/windows"
 )
+
+// noWindow starts a console program without a window of its own flashing up.
+func noWindow(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW, HideWindow: true}
+}
 
 // readProcessEnv: Windows doesn't show another process's environment.
 func readProcessEnv(pid int) (map[string]string, error) {

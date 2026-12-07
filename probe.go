@@ -50,6 +50,7 @@ else
 	echo @@vmstat; vm_stat 2>/dev/null
 	echo @@netstat; netstat -ibn 2>/dev/null
 	echo @@df; df -kP 2>/dev/null
+	echo @@agx; ioreg -r -d 1 -c IOAccelerator 2>/dev/null | grep PerformanceStatistics
 	echo @@mprocs; if [ $lite = 1 ]; then ps -Ao %cpu= 2>/dev/null; else ps -Ao pid=,%cpu=,rss=,comm= 2>/dev/null; fi
 	# top is slow to start: the thread count only every fifth round.
 	if [ $lite = 0 ] && [ $((n % 5)) = 0 ]; then echo @@top; top -l 1 -n 0 -s 0 2>/dev/null | grep '^Processes:'; fi
@@ -90,10 +91,6 @@ func (c cpuTimes) idle() uint64 { return c.Idle + c.IOWait }
 type disk struct {
 	Mount             string
 	Size, Used, Avail uint64 // bytes
-}
-
-type gpu struct {
-	Util, MemUsed, MemTotal, Temp float64 // %, MiB, MiB, °C
 }
 
 // proc is one process. CPU is its CPU time so far, in clock ticks, on Linux;
@@ -181,6 +178,7 @@ func parseSample(sec map[string][]string, at time.Time) *sample {
 	} else {
 		parseLinux(s, sec)
 	}
+	parseGPUs(s, sec)
 	sanitize(s)
 	return s
 }
@@ -256,13 +254,6 @@ func parseLinux(s *sample, sec map[string][]string) {
 		if t := atof(strings.TrimSpace(line)) / 1000; t > s.TempC && t < 150 {
 			s.TempC = t
 		}
-	}
-	for _, line := range sec["gpu"] {
-		f := strings.Split(line, ",")
-		if len(f) < 4 {
-			continue
-		}
-		s.GPUs = append(s.GPUs, gpu{atof(f[0]), atof(f[1]), atof(f[2]), atof(f[3])})
 	}
 	for _, line := range sec["procs"] {
 		f := strings.SplitN(line, " ", 5)

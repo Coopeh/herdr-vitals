@@ -218,7 +218,7 @@ func printVitals(t target, s *sample, v vitals) {
 		fmt.Printf("  %-20s %5.1f%% of %s\n", d.Mount, diskPct(d), bytesText(d.Size))
 	}
 	for _, g := range s.GPUs {
-		fmt.Printf("  gpu %.0f%%  %.0f/%.0f MiB  %.0f°C\n", g.Util, g.MemUsed, g.MemTotal, g.Temp)
+		fmt.Printf("  gpu %.0f%%  %s\n", g.Util, gpuMore(g))
 	}
 	for i, p := range v.Top {
 		if i == 5 {

@@ -4,12 +4,9 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"runtime"
 	"strconv"
 	"strings"
-	"sync"
-	"syscall"
 	"time"
 
 	"golang.org/x/sys/windows"
@@ -126,35 +123,4 @@ func meminfoLines() []string {
 	swapUsed = min(swapUsed, swapTotal)
 	kb := func(name string, bytes uint64) string { return fmt.Sprintf("%s: %d kB", name, bytes/1024) }
 	return []string{kb("MemTotal", m.TotalPhys), kb("MemAvailable", m.AvailPhys), kb("SwapTotal", swapTotal), kb("SwapFree", swapTotal-swapUsed)}
-}
-
-// nvidiaSMI is where nvidia-smi is, found once ("" if it isn't there).
-var nvidiaSMI = sync.OnceValue(func() string {
-	p, _ := exec.LookPath("nvidia-smi")
-	return p
-})
-
-// gpuLines is what the probe's @@gpu has: a line a GPU, from nvidia-smi if
-// it's there.
-func gpuLines() []string {
-	exe := nvidiaSMI()
-	if exe == "" {
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	// nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command -- exe is nvidia-smi, found by its fixed name
-	cmd := exec.CommandContext(ctx, exe, "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits")
-	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW, HideWindow: true}
-	data, err := cmd.Output()
-	if err != nil {
-		return nil
-	}
-	var out []string
-	for _, l := range strings.Split(string(data), "\n") {
-		if l = strings.TrimSpace(l); l != "" {
-			out = append(out, l)
-		}
-	}
-	return out
 }

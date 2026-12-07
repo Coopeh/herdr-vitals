@@ -227,7 +227,7 @@ func (m model) detailGraphs(h *hostState, w, gh, gh2 int) []string {
 		right = append(right, append([]string{""}, io...)...)
 	}
 	for i, g := range s.GPUs {
-		more := strconv.FormatFloat(g.MemUsed/1024, 'f', 1, 64) + "G of " + strconv.FormatFloat(g.MemTotal/1024, 'f', 0, 64) + "G · " + itoa(int(g.Temp)) + "°C"
+		more := gpuMore(g)
 		name := "GPU"
 		if len(s.GPUs) > 1 {
 			name += " " + itoa(i)

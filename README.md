@@ -157,6 +157,8 @@ this computer, or any machine the app is connected to.
 - **The sampler's last minutes** of CPU, as a strip of thin columns.
 - **Meters** for memory, swap, load (a core: 1.00 is every core busy) and
   network in and out, every one the same width, segment for segment.
+- **Its GPUs,** on a machine that has one: each one's use, memory and
+  temperature (a Mac's GPU says only its use and the memory it has in use).
 - **Its disks**, each with how full it is; on a Mac, the Data volume your
   files are on, not the system's own.
 - **Less or More:** a click in the title bar switches to a compact window
@@ -404,7 +406,8 @@ printing what the kernel says (`/proc/stat`, `/proc/meminfo`,
 `/proc/loadavg`, `/proc/net/dev`, `/proc/diskstats`, `df`, the temperature
 sensors, `nvidia-smi` when there is one, and each process's CPU time,
 memory and threads), one ssh session a machine held open. On macOS it reads
-`sysctl`, `vm_stat`, `netstat`, `df` and `ps` instead. Rates are the
+`sysctl`, `vm_stat`, `netstat`, `df`, `ps` and the GPU's statistics from
+`ioreg` instead. Rates are the
 difference between two readings, worked out here. Traffic counts real
 interfaces only (not loopback, containers or VPN tunnels, which would count
 it twice) and whole disks (not their partitions).

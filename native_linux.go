@@ -57,6 +57,7 @@ func nativeSections() map[string][]string {
 		"netdev":    lines("/proc/net/dev"),
 		"diskstats": lines("/proc/diskstats"),
 		"df":        statfsLines(),
+		"gpu":       gpuLines(),
 	}
 	for _, l := range lines("/etc/os-release") {
 		if v, ok := strings.CutPrefix(l, "PRETTY_NAME="); ok {
