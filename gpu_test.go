@@ -33,9 +33,9 @@ func TestGPUsFromNvidiaAndAMac(t *testing.T) {
 		t.Errorf("no GPU, yet: %+v", none.GPUs)
 	}
 
-	// The mod reads these keys.
-	data, _ := json.Marshal(win.GPUs[0])
-	for _, k := range []string{`"util"`, `"memUsed"`, `"memTotal"`, `"temp"`} {
+	// The mod reads these keys, the reading's beside its level.
+	data, _ := json.Marshal(describe(win, nil, nil, nil).GPUs[0])
+	for _, k := range []string{`"util"`, `"memUsed"`, `"memTotal"`, `"temp"`, `"level":"ok"`} {
 		if !strings.Contains(string(data), k) {
 			t.Errorf("%s isn't in %s", k, data)
 		}

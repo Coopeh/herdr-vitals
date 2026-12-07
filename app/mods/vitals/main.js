@@ -54,9 +54,6 @@ const gpuSub = (g) => [
   g.temp > 0 ? `${Math.round(g.temp)}°C` : "",
 ].filter(Boolean).join(" · ");
 
-// A GPU's meter colour, by its use and its heat: as hot as the worse.
-const gpuLevel = (g) => (g.util >= 90 || g.temp >= 90 ? "hot" : g.util >= 80 || g.temp >= 80 ? "warn" : "ok");
-
 const machineOf = (address) => (address?.includes("/") ? address.split("/")[0] : null);
 
 export default class Vitals extends View {
@@ -243,11 +240,11 @@ export default class Vitals extends View {
       .when(Boolean(sub), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(11).text_color(o.dim).child(sub)));
   }
 
-  // A GPU: its use as a meter, coloured by the worse of its use and heat;
-  // its reading in that colour too, so heat shows on an idle GPU.
+  // A GPU: its use as a meter, coloured by its level (herdr-vitals', the
+  // worse of its use and heat); its reading in that colour too, so heat
+  // shows on an idle GPU.
   gpuRow(o, g, label) {
-    const l = gpuLevel(g);
-    const c = l === "ok" ? null : levelColor(o, l);
+    const c = g.level === "warn" || g.level === "hot" ? levelColor(o, g.level) : null;
     return this.row(o, label, this.meter(o, g.util, { color: c }), `${Math.round(g.util)}%`, gpuSub(g), c);
   }
 

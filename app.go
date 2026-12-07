@@ -41,6 +41,13 @@ type appDisk struct {
 	Level string  `json:"level"` // ok, warn, hot
 }
 
+// appGPU is a GPU as the mod draws it: the reading, and its level, the
+// worse of its use and its heat.
+type appGPU struct {
+	gpu
+	Level string `json:"level"` // ok, warn, hot
+}
+
 // appReading is a machine now.
 type appReading struct {
 	Host      string     `json:"host"`
@@ -68,7 +75,7 @@ type appReading struct {
 	DiskRead  float64    `json:"diskRead"`
 	DiskWrite float64    `json:"diskWrite"`
 	TempC     float64    `json:"tempC"`
-	GPUs      []gpu      `json:"gpus"`
+	GPUs      []appGPU   `json:"gpus"`
 	Disks     []appDisk  `json:"disks"`
 	History   []point    `json:"history"` // the sampler's last minutes, oldest first
 	Level     string     `json:"level"`   // ok, warn, hot: the worst of it
@@ -180,11 +187,11 @@ func describe(s, prev *sample, ps []point, fills map[string]time.Duration) *appR
 		CPU: round1(v.CPU), User: round1(v.User), System: round1(v.System), IOWait: round1(v.IOWait), PerCore: []float64{},
 		Load: s.Load, LoadCore: math.Round(v.LoadPerCore*100) / 100,
 		Mem: round1(v.Mem), MemTotal: s.MemTotal, MemUsed: s.MemTotal - min(s.MemAvail, s.MemTotal), Swap: round1(v.Swap), SwapTotal: s.SwapTotal,
-		NetRx: v.NetRx, NetTx: v.NetTx, DiskRead: v.DiskRead, DiskWrite: v.DiskWrite, TempC: s.TempC, GPUs: s.GPUs,
+		NetRx: v.NetRx, NetTx: v.NetTx, DiskRead: v.DiskRead, DiskWrite: v.DiskWrite, TempC: s.TempC, GPUs: []appGPU{},
 		Disks: []appDisk{}, History: ps, Level: levelWord(lv), Why: why,
 	}
-	if r.GPUs == nil {
-		r.GPUs = []gpu{}
+	for _, g := range s.GPUs {
+		r.GPUs = append(r.GPUs, appGPU{g, levelWord(max(pctLevel(g.Util), tempLevel(g.Temp)))})
 	}
 	if r.History == nil {
 		r.History = []point{}
