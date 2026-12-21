@@ -140,12 +140,35 @@ export function createAsk(version) {
     return binaries.get(k);
   };
 
-  return async function ask(req, machine) {
+  // One run of the machine's herdr-vitals: its result, or { failed } when it
+  // couldn't be started at all (Windows starts the binary itself, and a
+  // missing one rejects).
+  const run = async (json, machine) => {
     const bin = await binary(machine);
+    const windows = await isWindows(machine);
+    try {
+      return await (windows
+        ? exec(bin, ["app", json], { on: machine })
+        : exec("sh", ["-c", 'exec "$0" app "$1"', bin, json], { on: machine }));
+    } catch (failed) {
+      return { failed };
+    }
+  };
+
+  // A binary that was there can go: a container that resets its home folder
+  // on restart takes it with it. The remembered path would then fail every
+  // request, so a binary that can't be started (sh: 127) makes the machine be
+  // forgotten and provisioned again, once per request.
+  const gone = (r) => r.failed !== undefined || r.code === 127;
+
+  return async function ask(req, machine) {
     const json = JSON.stringify(req);
-    const r = (await isWindows(machine))
-      ? await exec(bin, ["app", json], { on: machine })
-      : await exec("sh", ["-c", 'exec "$0" app "$1"', bin, json], { on: machine });
+    let r = await run(json, machine);
+    if (gone(r)) {
+      forget(machine);
+      r = await run(json, machine);
+      if (r.failed !== undefined) throw r.failed;
+    }
     let res;
     try {
       res = JSON.parse(r.stdout);

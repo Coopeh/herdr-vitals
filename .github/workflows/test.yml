@@ -32,3 +32,9 @@ jobs:
         run: sh scripts/build.sh && ./bin/herdr-vitals | head -n 1
       - name: install without Go (checksum verified)
         run: sh scripts/test-build.sh
+      # The Herdr app mod's tests stub its "herdr" import with module.registerHooks.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: app mod
+        run: node --test 'app/test/*.test.mjs'

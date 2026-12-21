@@ -73,6 +73,8 @@ made-up machines.
   (`VITALS_VERSION` in `main.js`) from GitHub for that machine, checks it
   against the release's `checksums.txt`, and keeps it in
   `~/.local/share/herdr-vitals/app/<version>/`, apart from any TUI install.
+  If that copy is gone later (a container that resets its home folder on
+  restart), it downloads it again.
 - Starts herdr-vitals' sampler there if it isn't running (on Linux, as a
   systemd user unit of its own), for the history strip; it keeps going
   while the window is in use, and ten minutes after, or while herdr's TUI
