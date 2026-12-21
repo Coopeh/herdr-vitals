@@ -1,5 +1,5 @@
 // The Vitals mod's provisioning, run against a stand-in for herdr's exec.
-// Run with: node --test app/test
+// Run with: node --test 'app/test/*.test.mjs'
 import { registerHooks } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";

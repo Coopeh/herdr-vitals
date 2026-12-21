@@ -37,4 +37,4 @@ jobs:
         with:
           node-version: 24
       - name: app mod
-        run: node --test app/test
+        run: node --test 'app/test/*.test.mjs'
