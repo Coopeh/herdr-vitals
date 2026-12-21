@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **A machine that loses herdr-vitals gets it back.** The Herdr app's Vitals
+  window used to keep the path it had installed herdr-vitals at for as long
+  as the app ran, so a machine that lost the file (a container that resets
+  its home folder on restart) showed `not found` until the app restarted. It
+  now installs it again and asks once more.
+
 ## 0.3.1-win.2
 
 - **GPUs in the Herdr app.** The Vitals window shows each GPU a machine
